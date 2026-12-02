@@ -1,0 +1,6 @@
+streamlit
+SpeechRecognition
+audio-recorder-streamlit
+Pillow
+pytesseract
+google-genai
