@@ -415,148 +415,179 @@ def local_security_scan(message):
 
 
 # ==========================================
-# تصميم التطبيق CSS
+# تصميم متجاوب للكمبيوتر والجوال + العلامة المائية
 # ==========================================
 
 hide_streamlit_style = """
 <style>
+:root {
+    --aman-navy: #06182d;
+    --aman-blue: #0b2a49;
+    --aman-green: #79e34b;
+    --aman-mint: #00d5b5;
+    --aman-text: #eef7ff;
+    --aman-muted: #bfd1e2;
+}
+
 .stApp {
-    background: linear-gradient(135deg, #061426, #0B2545, #071A30);
+    background:
+        radial-gradient(circle at 50% 28%, rgba(0, 184, 217, .16), transparent 36%),
+        linear-gradient(135deg, #041326 0%, #082544 52%, #06182d 100%) !important;
+    color: var(--aman-text);
 }
 
-#MainMenu, footer, header,
-[data-testid="stStatusWidget"] {
-    visibility: hidden;
+/* علامة مائية خافتة خلف جميع الصفحات */
+.stApp::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-repeat: no-repeat;
+    background-position: 82% 52%;
+    background-size: min(42vw, 510px);
+    opacity: .075;
 }
 
-h1, h2, h3, p, label, .stMarkdown,
-.stText, span {
-    color: #EAF6FF !important;
-    text-align: right;
+/* إبقاء محتوى Streamlit فوق العلامة المائية */
+[data-testid="stAppViewContainer"] > .main,
+[data-testid="stSidebar"],
+[data-testid="stHeader"] {
+    position: relative;
+    z-index: 1;
 }
 
-h1 {
-    font-size: 44px !important;
-    font-weight: bold !important;
-    margin-bottom: 18px !important;
-}
-
-html, body, [class*="css"] {
-    font-size: 18px !important;
-}
-
-.stTextInput input,
-.stTextArea textarea {
-    background-color: #102B49 !important;
-    color: white !important;
-    border: 1px solid #00B8D9 !important;
-    border-radius: 12px !important;
-    min-height: 52px;
-    font-size: 18px !important;
-    text-align: right !important;
-}
-
-.stTextInput input:focus,
-.stTextArea textarea:focus {
-    border: 2px solid #00E0C6 !important;
-    box-shadow: 0 0 12px rgba(0, 224, 198, 0.25);
-}
-
-.stTextInput label {
-    color: #EAF6FF !important;
-    font-size: 18px !important;
-}
-
-.stButton > button {
-    background: linear-gradient(90deg, #00B8D9, #00E0C6);
-    color: #041525 !important;
-    border: 1px solid #00E0C6;
-    border-radius: 14px;
-    padding: 12px 28px;
-    font-size: 18px;
-    font-weight: bold;
-    width: auto;
-    min-height: 52px;
-    box-shadow: 0 0 14px rgba(0, 224, 198, 0.3);
-}
-
-.stButton > button:hover {
-    background: #00E0C6;
-    color: #041525 !important;
-    box-shadow: 0 0 22px rgba(0, 224, 198, 0.6);
-    border-color: #00E0C6;
-}
-
-[data-testid="stVerticalBlockBorderWrapper"] {
-    background: rgba(16, 43, 73, 0.55) !important;
-    border: 1px solid rgba(0, 224, 198, 0.35) !important;
-    border-radius: 22px !important;
-    box-shadow:
-        0 0 20px rgba(0, 224, 198, 0.12),
-        inset 0 0 20px rgba(0, 184, 217, 0.05) !important;
-    padding: 20px !important;
-}
-
-.stAlert {
-    border-radius: 12px;
-}
-
-[data-testid="stImage"] {
-    margin-bottom: 20px;
-}
+#MainMenu, footer, header, [data-testid="stStatusWidget"] { visibility: hidden; }
 
 .block-container {
-    padding-top: 7rem !important;
+    max-width: 1180px !important;
+    padding-top: 2.2rem !important;
+    padding-bottom: 3rem !important;
 }
 
-@media screen and (max-width: 768px) {
-    .block-container {
-        padding: 1rem 0.8rem !important;
-        max-width: 100% !important;
-    }
+h1, h2, h3, p, label, .stMarkdown, .stText, span {
+    color: var(--aman-text) !important;
+}
 
-    h1 {
-        font-size: 27px !important;
-        line-height: 1.5 !important;
-    }
+h1 { font-size: clamp(1.8rem, 3.2vw, 2.8rem) !important; font-weight: 800 !important; line-height: 1.35 !important; }
+h2 { font-size: clamp(1.35rem, 2.3vw, 2rem) !important; font-weight: 750 !important; }
+h3 { font-size: clamp(1.1rem, 1.8vw, 1.45rem) !important; }
+p, label, .stMarkdown { line-height: 1.85; }
 
-    h2, h3 {
-        font-size: 22px !important;
-    }
+[data-testid="stImage"] { display: flex; justify-content: center; margin: .4rem auto 1.1rem auto; }
+[data-testid="stImage"] img { object-fit: contain; max-height: 230px; }
 
-    p, label, .stMarkdown {
-        font-size: 16px !important;
-    }
+/* حقول الإدخال */
+.stTextInput input, .stTextArea textarea, [data-baseweb="select"] > div {
+    background: rgba(8, 34, 59, .92) !important;
+    color: #fff !important;
+    border: 1px solid rgba(123, 219, 233, .55) !important;
+    border-radius: 14px !important;
+    min-height: 50px;
+    font-size: 16px !important;
+    text-align: right !important;
+}
+.stTextInput input:focus, .stTextArea textarea:focus {
+    border: 1px solid var(--aman-green) !important;
+    box-shadow: 0 0 0 2px rgba(121, 227, 75, .15) !important;
+}
+.stTextInput label, .stTextArea label, [data-testid="stCheckbox"] label { color: var(--aman-text) !important; }
 
-    .stTextInput input,
-    .stTextArea textarea {
-        width: 100% !important;
-        font-size: 16px !important;
-    }
+/* الأزرار */
+.stButton > button, .stDownloadButton > button {
+    background: linear-gradient(110deg, #087e83, #16b99c) !important;
+    color: #fff !important;
+    border: 1px solid rgba(133, 239, 182, .65) !important;
+    border-radius: 14px !important;
+    min-height: 48px;
+    padding: .65rem 1.2rem !important;
+    font-size: 16px !important;
+    font-weight: 750 !important;
+    transition: transform .18s ease, box-shadow .18s ease !important;
+    box-shadow: 0 7px 22px rgba(0, 190, 160, .15) !important;
+}
+.stButton > button:hover, .stDownloadButton > button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 9px 26px rgba(0, 220, 170, .24) !important;
+    border-color: var(--aman-green) !important;
+}
 
-    .stButton > button {
-        width: 100% !important;
-        min-height: 50px !important;
-        font-size: 16px !important;
-    }
+/* البطاقات */
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: linear-gradient(145deg, rgba(14, 48, 77, .78), rgba(8, 31, 54, .88)) !important;
+    border: 1px solid rgba(127, 193, 218, .38) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .14), inset 0 1px rgba(255,255,255,.04) !important;
+    padding: 18px !important;
+}
+.stAlert { border-radius: 14px !important; }
+[data-testid="stExpander"] { border: 1px solid rgba(127,193,218,.38) !important; border-radius: 14px !important; }
 
-    [data-testid="stImage"] img {
-        max-width: 120px !important;
-        height: auto !important;
-    }
+/* الشريط الجانبي */
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #071a30 0%, #0a2b46 100%) !important;
+    border-right: 1px solid rgba(121,227,75,.18);
+}
+[data-testid="stSidebar"] [data-testid="stButton"] > button {
+    width: 100% !important;
+    text-align: right !important;
+    justify-content: flex-start !important;
+    margin: .22rem 0;
+}
+[data-testid="stSidebar"] [data-testid="stImage"] img { max-width: 118px !important; }
 
-    [data-testid="column"] {
-        width: 100% !important;
-        flex: 1 1 100% !important;
-    }
+/* بطاقات خدمات واجهة الترحيب */
+.aman-hero { text-align:center; max-width: 900px; margin: 0 auto; padding: 8px 12px 22px; }
+.aman-hero h1 { text-align:center !important; margin: .2rem 0 .6rem !important; }
+.aman-hero p { text-align:center !important; color:var(--aman-muted) !important; font-size: clamp(1rem, 1.7vw, 1.2rem); }
+.aman-feature-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:22px auto 28px; max-width:1050px; }
+.aman-feature {
+    text-align:center; padding:20px 12px; min-height:128px;
+    border:1px solid rgba(151,203,224,.42); border-radius:20px;
+    background:linear-gradient(145deg,rgba(17,53,82,.78),rgba(10,35,58,.78));
+    box-shadow:0 10px 28px rgba(0,0,0,.12);
+}
+.aman-feature .icon { font-size:30px; display:block; margin-bottom:8px; }
+.aman-feature strong { display:block; font-size:1.05rem; color:#f4fbff; margin-bottom:4px; }
+.aman-feature small { color:#c3d6e6; font-size:.9rem; line-height:1.6; }
+
+/* الجوال والتابلت */
+@media (max-width: 900px) {
+    .block-container { padding: 1.3rem 1rem 2rem !important; }
+    .aman-feature-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .aman-feature { min-height:112px; padding:16px 9px; }
+    .stApp::before { background-position: center 45%; background-size: min(72vw, 390px); opacity:.055; }
+}
+@media (max-width: 600px) {
+    .block-container { padding: .9rem .75rem 1.5rem !important; }
+    h1 { font-size: 1.65rem !important; }
+    h2 { font-size: 1.3rem !important; }
+    h3 { font-size: 1.08rem !important; }
+    p, label, .stMarkdown { font-size: 15px; }
+    .aman-feature-grid { grid-template-columns:1fr 1fr; gap:8px; margin:15px auto 20px; }
+    .aman-feature { min-height:105px; padding:13px 7px; border-radius:15px; }
+    .aman-feature .icon { font-size:24px; }
+    .aman-feature strong { font-size:.92rem; }
+    .aman-feature small { font-size:.78rem; }
+    .stButton > button, .stDownloadButton > button { width:100% !important; min-height:48px !important; font-size:15px !important; }
+    .stTextInput input, .stTextArea textarea { font-size:16px !important; }
+    [data-testid="stImage"] img { max-width: min(48vw, 170px) !important; height:auto !important; }
+    [data-testid="stSidebar"] { min-width: 0 !important; }
+    .stApp::before { background-position:center 48%; background-size:78vw; opacity:.045; }
 }
 </style>
 """
 
-st.markdown(
-    hide_streamlit_style,
-    unsafe_allow_html=True
-)
+st.markdown(hide_streamlit_style, unsafe_allow_html=True)
+
+# إضافة صورة الشعار كعلامة مائية شفافة إذا كان ملف الشعار موجودًا.
+watermark_logo_path = Path(__file__).resolve().parent / "logo.png"
+if watermark_logo_path.exists():
+    watermark_b64 = base64.b64encode(watermark_logo_path.read_bytes()).decode("utf-8")
+    st.markdown(
+        f"""<style>.stApp::before {{ background-image:url('data:image/png;base64,{watermark_b64}'); }}</style>""",
+        unsafe_allow_html=True
+    )
 
 
 # ==========================================
@@ -578,11 +609,10 @@ if "last_result" not in st.session_state:
 
 
 def show_logo(width=145):
+    """عرض شعار أمان في المنتصف بحجم متجاوب للكمبيوتر والجوال."""
     logo_path = Path(__file__).resolve().parent / "logo.png"
     if logo_path.exists():
-        left, center, right = st.columns([1, 2, 1])
-        with center:
-            st.image(str(logo_path), width=width)
+        st.image(str(logo_path), width=width)
     else:
         st.markdown("<div style='text-align:center;font-size:64px'>🛡️</div>", unsafe_allow_html=True)
 
@@ -686,27 +716,27 @@ def render_result(result, animate=False):
 # شاشة الترحيب
 # --------------------
 if not st.session_state.logged_in and st.session_state.page == "welcome":
-    show_logo(175)
+    show_logo(205)
     st.markdown(
         """
-        <div style="text-align:center;padding:25px 10px 10px">
-            <h1 style="color:#00E0C6 !important;text-align:center">مرحبًا بك في أمان</h1>
-            <h3 style="text-align:center">حمايتك الرقمية تبدأ من هنا</h3>
-            <p style="text-align:center;font-size:19px;line-height:2">
-                افحص الرسائل والروابط والصور والتسجيلات الصوتية،
-                واكتشف مؤشرات الاحتيال الإلكتروني بمساعدة الذكاء الاصطناعي.
-            </p>
+        <section class="aman-hero" dir="rtl">
+            <h1>مرحبًا بك في <span style="color:#79e34b">أمان</span></h1>
+            <p>منصتك الذكية لكشف وتحليل محاولات الاحتيال الإلكتروني</p>
+            <p>افحصي الرسائل والروابط والصور والتسجيلات الصوتية، وتعرّفي على مؤشرات الخطر قبل التفاعل مع المحتوى.</p>
+        </section>
+        <div class="aman-feature-grid" dir="rtl">
+            <div class="aman-feature"><span class="icon">✉️</span><strong>فحص النصوص</strong><small>تحليل الرسائل والعبارات المشبوهة</small></div>
+            <div class="aman-feature"><span class="icon">🔗</span><strong>فحص الروابط</strong><small>مراجعة مؤشرات الروابط غير الموثوقة</small></div>
+            <div class="aman-feature"><span class="icon">🖼️</span><strong>فحص الصور</strong><small>تحليل صور الرسائل والإعلانات</small></div>
+            <div class="aman-feature"><span class="icon">🎙️</span><strong>فحص صوتي</strong><small>تحويل التسجيل الصوتي إلى نص وتحليله</small></div>
         </div>
         """,
         unsafe_allow_html=True
     )
-    _, center, _ = st.columns([1, 2, 1])
-    with center:
-        if st.button("ابدأ الآن", use_container_width=True, key="welcome_start"):
-            st.session_state.page = "auth"
-            st.rerun()
+    if st.button("ابدأ الفحص الآن  🛡️", use_container_width=True, key="welcome_start"):
+        st.session_state.page = "auth"
+        st.rerun()
     st.stop()
-
 
 # --------------------
 # تسجيل الدخول وإنشاء الحساب
@@ -795,7 +825,7 @@ with st.sidebar:
 # --------------------
 if st.session_state.page == "home":
     show_logo(150)
-    st.markdown("<h1 style='text-align:center;color:#00E0C6 !important'>أمان – الحماية الرقمية</h1>", unsafe_allow_html=True)
+    st.markdown("<div class='aman-hero' dir='rtl'><h1>أمان – الحماية الرقمية</h1><p>اختاري الخدمة التي ترغبين باستخدامها، وابدئي بفحص المحتوى المشبوه.</p></div>", unsafe_allow_html=True)
     st.markdown("<p style='text-align:center;font-size:19px'>مرحبًا بك. اختاري الخدمة التي ترغبين باستخدامها.</p>", unsafe_allow_html=True)
     col1, col2 = st.columns(2)
     with col1:
