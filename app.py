@@ -560,507 +560,387 @@ st.markdown(
 
 
 # ==========================================
-# نظام الدخول التجريبي
+# نظام الصفحات والحسابات
 # ==========================================
 
 if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
-
 if "show_signup" not in st.session_state:
     st.session_state.show_signup = False
-
 if "users" not in st.session_state:
     st.session_state.users = {}
+if "page" not in st.session_state:
+    st.session_state.page = "welcome"
+if "scan_history" not in st.session_state:
+    st.session_state.scan_history = []
+if "last_result" not in st.session_state:
+    st.session_state.last_result = None
 
 
-if not st.session_state.logged_in:
-
-    logo_col1, logo_col2, logo_col3 = st.columns([1, 2, 1])
-
-    with logo_col2:
-        st.image("logo.png", width=130)
-
-    if st.session_state.show_signup:
-
-        st.title("إنشاء حساب جديد")
-        st.write("أنشئ حسابك للانضمام إلى أمان")
-
-        new_email = st.text_input(
-            "البريد الإلكتروني الجديد"
-        )
-
-        new_password = st.text_input(
-            "كلمة المرور الجديدة",
-            type="password"
-        )
-
-        confirm_password = st.text_input(
-            "تأكيد كلمة المرور",
-            type="password"
-        )
-
-        if st.button("إنشاء الحساب"):
-
-            if (
-                not new_email
-                or not new_password
-                or not confirm_password
-            ):
-                st.warning(
-                    "الرجاء تعبئة جميع الحقول"
-                )
-
-            elif new_password != confirm_password:
-                st.error(
-                    "كلمتا المرور غير متطابقتين"
-                )
-
-            elif new_email in st.session_state.users:
-                st.error(
-                    "هذا البريد مسجل مسبقاً"
-                )
-
-            else:
-                st.session_state.users[new_email] = new_password
-                st.session_state.logged_in = True
-                st.session_state.show_signup = False
-
-                st.success(
-                    "تم إنشاء حسابك بنجاح!"
-                )
-
-                st.rerun()
-
-        if st.button("العودة إلى تسجيل الدخول"):
-            st.session_state.show_signup = False
-            st.rerun()
-
+def show_logo(width=145):
+    logo_path = Path(__file__).resolve().parent / "logo.png"
+    if logo_path.exists():
+        left, center, right = st.columns([1, 2, 1])
+        with center:
+            st.image(str(logo_path), width=width)
     else:
+        st.markdown("<div style='text-align:center;font-size:64px'>🛡️</div>", unsafe_allow_html=True)
 
-        st.title("تسجيل الدخول إلى أمان")
-        st.write("مرحباً بك، سجّل الدخول للمتابعة")
 
-        email = st.text_input(
-            "البريد الإلكتروني"
-        )
+def show_flash(color):
+    # ومضة مرئية قصيرة عند ظهور نتيجة الفحص
+    st.markdown(
+        f"""
+        <style>
+        @keyframes amanFlash {{
+            0%, 100% {{ background: transparent; }}
+            18%, 55% {{ background: {color}55; }}
+        }}
+        .aman-flash {{
+            position: fixed; inset: 0; z-index: 999999;
+            pointer-events: none; animation: amanFlash 1.15s ease-out 1;
+        }}
+        </style>
+        <div class="aman-flash"></div>
+        """,
+        unsafe_allow_html=True
+    )
 
-        show_password = st.checkbox(
-            "إظهار كلمة المرور"
-        )
 
-        password = st.text_input(
-            "كلمة المرور",
-            type="default" if show_password else "password"
-        )
+def render_result(result, animate=False):
+    if not result:
+        st.info("لا توجد نتيجة فحص حتى الآن. اذهبي إلى صفحة تحليل المحتوى وابدئي فحصًا جديدًا.")
+        return
 
-        if st.button("تسجيل الدخول"):
+    score = result["score"]
+    level = result["level"]
+    color = result["color"]
+    background = result["background"]
+    icon = result["icon"]
 
-            if (
-                email in st.session_state.users
-                and st.session_state.users[email] == password
-            ):
-                st.session_state.logged_in = True
-                st.rerun()
+    if animate:
+        if score >= 65:
+            show_flash("#FF2020")
+        elif score < 35:
+            show_flash("#00E676")
 
-            else:
-                st.error(
-                    "البريد الإلكتروني أو كلمة المرور غير صحيحة"
-                )
+    st.markdown(
+        f"""
+        <div style="background:{background};border:2px solid {color};
+        border-radius:18px;padding:25px;text-align:center;margin:15px 0;">
+            <div style="font-size:22px;color:white">نتيجة الفحص الذكي</div>
+            <div style="font-size:36px;font-weight:bold;color:{color};margin:12px">{level} {icon}</div>
+            <div style="font-size:24px;color:white">درجة الخطورة: {score} / 100</div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+    st.caption(f"تاريخ الفحص: {result.get('timestamp', 'غير محدد')}")
+    if result.get("model_used"):
+        st.caption(f"تم التحليل باستخدام: {result['model_used']}")
 
-        st.write("ليس لديك حساب؟")
+    st.subheader("تحليل الذكاء الاصطناعي")
+    if result.get("reasons"):
+        for reason in result["reasons"]:
+            st.write("• " + str(reason))
+    else:
+        st.write("لم يحدد Gemini مؤشرات إضافية واضحة.")
 
-        if st.button("إنشاء حساب"):
-            st.session_state.show_signup = True
+    if result.get("local_reasons"):
+        st.subheader("مؤشرات الفحص المحلي")
+        for reason in result["local_reasons"]:
+            st.write("• " + str(reason))
+
+    if result.get("suspicious_items"):
+        st.subheader("العناصر التي تستحق الانتباه")
+        for item in result["suspicious_items"]:
+            st.write("⚠️ " + str(item))
+
+    if result.get("urls"):
+        st.subheader("الروابط المكتشفة")
+        for url in result["urls"]:
+            st.code(url)
+
+    st.subheader("توصية أمان")
+    st.info(result.get("recommendation", "تحققي من مصدر المحتوى قبل التفاعل معه."))
+    if score >= 65:
+        st.error("🚨 تحذير! توجد مؤشرات قوية على احتمال الاحتيال.")
+    elif score >= 35:
+        st.warning("⚠️ توجد مؤشرات تستدعي الحذر والتحقق.")
+    else:
+        st.success("لم تظهر مؤشرات قوية على الاحتيال في هذا الفحص.")
+    st.caption("تنبيه: نتيجة الفحص تقديرية وليست ضمانًا لسلامة المحتوى. قد لا تُكتشف جميع أساليب الاحتيال.")
+    st.write("لا تشارك كلمات المرور أو رموز التحقق أو بياناتك البنكية.")
+
+
+# --------------------
+# شاشة الترحيب
+# --------------------
+if not st.session_state.logged_in and st.session_state.page == "welcome":
+    show_logo(175)
+    st.markdown(
+        """
+        <div style="text-align:center;padding:25px 10px 10px">
+            <h1 style="color:#00E0C6 !important;text-align:center">مرحبًا بك في أمان</h1>
+            <h3 style="text-align:center">حمايتك الرقمية تبدأ من هنا</h3>
+            <p style="text-align:center;font-size:19px;line-height:2">
+                افحص الرسائل والروابط والصور والتسجيلات الصوتية،
+                واكتشف مؤشرات الاحتيال الإلكتروني بمساعدة الذكاء الاصطناعي.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+    _, center, _ = st.columns([1, 2, 1])
+    with center:
+        if st.button("ابدأ الآن", use_container_width=True, key="welcome_start"):
+            st.session_state.page = "auth"
             st.rerun()
-
     st.stop()
 
 
-# ==========================================
-# تسجيل الخروج
-# ==========================================
+# --------------------
+# تسجيل الدخول وإنشاء الحساب
+# --------------------
+if not st.session_state.logged_in:
+    show_logo(135)
+    if st.session_state.show_signup:
+        st.title("إنشاء حساب جديد")
+        st.write("أنشئ حسابك للانضمام إلى أمان")
+        new_email = st.text_input("البريد الإلكتروني الجديد", key="signup_email")
+        new_password = st.text_input("كلمة المرور الجديدة", type="password", key="signup_password")
+        confirm_password = st.text_input("تأكيد كلمة المرور", type="password", key="signup_confirm")
 
-col1, col2 = st.columns([5, 1])
+        if st.button("إنشاء الحساب", use_container_width=True):
+            if not new_email or not new_password or not confirm_password:
+                st.warning("الرجاء تعبئة جميع الحقول")
+            elif new_password != confirm_password:
+                st.error("كلمتا المرور غير متطابقتين")
+            elif new_email in st.session_state.users:
+                st.error("هذا البريد مسجل مسبقاً")
+            else:
+                st.session_state.users[new_email] = new_password
+                st.session_state.logged_in = True
+                st.session_state.user_email = new_email
+                st.session_state.show_signup = False
+                st.session_state.page = "home"
+                st.success("تم إنشاء حسابك بنجاح!")
+                st.rerun()
 
-with col2:
+        if st.button("العودة إلى تسجيل الدخول", use_container_width=True):
+            st.session_state.show_signup = False
+            st.rerun()
+    else:
+        st.title("تسجيل الدخول إلى أمان")
+        st.write("مرحباً بك، سجّل الدخول للمتابعة")
+        email = st.text_input("البريد الإلكتروني", key="login_email")
+        show_password = st.checkbox("إظهار كلمة المرور", key="show_login_password")
+        password = st.text_input("كلمة المرور", type="default" if show_password else "password", key="login_password")
 
-    if st.button("تسجيل الخروج"):
+        if st.button("تسجيل الدخول", use_container_width=True):
+            if email in st.session_state.users and st.session_state.users[email] == password:
+                st.session_state.logged_in = True
+                st.session_state.user_email = email
+                st.session_state.page = "home"
+                st.rerun()
+            else:
+                st.error("البريد الإلكتروني أو كلمة المرور غير صحيحة")
+
+        st.write("ليس لديك حساب؟")
+        if st.button("إنشاء حساب", use_container_width=True):
+            st.session_state.show_signup = True
+            st.rerun()
+        if st.button("العودة للواجهة الترحيبية", use_container_width=True):
+            st.session_state.page = "welcome"
+            st.rerun()
+    st.stop()
+
+
+# --------------------
+# التنقل بعد تسجيل الدخول
+# --------------------
+with st.sidebar:
+    show_logo(90)
+    st.markdown("### نظام أمان")
+    navigation_items = [
+        ("🏠 الرئيسية", "home"),
+        ("🔍 تحليل المحتوى", "analysis"),
+        ("📊 نتائج الفحص", "results"),
+        ("📋 سجل الفحوصات", "history"),
+    ]
+    for label, destination in navigation_items:
+        if st.button(label, use_container_width=True, key=f"nav_{destination}"):
+            st.session_state.page = destination
+            st.rerun()
+    st.caption("الحساب الحالي: " + st.session_state.get("user_email", "مستخدم أمان"))
+    if st.button("تسجيل الخروج", use_container_width=True):
         st.session_state.logged_in = False
         st.session_state.show_signup = False
+        st.session_state.page = "welcome"
+        st.session_state.pop("user_email", None)
         st.rerun()
 
 
-# ==========================================
-# شعار أمان والعنوان
-# ==========================================
-
-logo_col1, logo_col2, logo_col3 = st.columns([1, 2, 1])
-
-with logo_col2:
-    st.image("logo.png", width=150)
-
-
-st.markdown(
-    """
-    <h1 style="
-        text-align:center;
-        color:#00E0C6;
-        font-size:36px;
-        font-weight:bold;
-        margin-top:20px;
-    ">
-        أمان – نظام الفحص الشامل
-    </h1>
-    """,
-    unsafe_allow_html=True
-)
-
-st.markdown(
-    """
-    <p style="
-        text-align:center;
-        color:#B8D9F2;
-        font-size:18px;
-        margin-bottom:25px;
-    ">
-        افحص الرسائل والروابط والصور والصوت بمساعدة الذكاء الاصطناعي.
-    </p>
-    """,
-    unsafe_allow_html=True
-)
+# --------------------
+# الصفحة الرئيسية
+# --------------------
+if st.session_state.page == "home":
+    show_logo(150)
+    st.markdown("<h1 style='text-align:center;color:#00E0C6 !important'>أمان – الحماية الرقمية</h1>", unsafe_allow_html=True)
+    st.markdown("<p style='text-align:center;font-size:19px'>مرحبًا بك. اختاري الخدمة التي ترغبين باستخدامها.</p>", unsafe_allow_html=True)
+    col1, col2 = st.columns(2)
+    with col1:
+        with st.container(border=True):
+            st.subheader("🔍 تحليل المحتوى")
+            st.write("افحصي الرسائل والروابط والصور والتسجيلات الصوتية.")
+            if st.button("الانتقال إلى التحليل", use_container_width=True):
+                st.session_state.page = "analysis"
+                st.rerun()
+    with col2:
+        with st.container(border=True):
+            st.subheader("📋 سجل الفحوصات")
+            st.write("راجعي نتائج الفحوصات السابقة.")
+            if st.button("عرض السجل", use_container_width=True):
+                st.session_state.page = "history"
+                st.rerun()
+    if st.session_state.last_result:
+        st.subheader("آخر نتيجة")
+        st.write(f"مستوى الخطورة: {st.session_state.last_result['level']} — {st.session_state.last_result['score']} / 100")
+        if st.button("عرض آخر نتيجة", use_container_width=True):
+            st.session_state.page = "results"
+            st.rerun()
 
 
-# ==========================================
-# واجهة الفحص الشامل
-# ==========================================
+# --------------------
+# صفحة التحليل
+# --------------------
+elif st.session_state.page == "analysis":
+    show_logo(125)
+    st.title("تحليل الرسائل والصور")
+    st.write("أدخلي رسالة أو رابطًا، أو ارفعي صورة، أو سجّلي مقطعًا صوتيًا لفحصه.")
 
-tab1 = st.container(border=True)
+    with st.container(border=True):
+        audio_bytes = audio_recorder(
+            text="اضغط هنا للتسجيل الصوتي",
+            recording_color="#00E0C6",
+            neutral_color="#00B8D9",
+            icon_size="2x"
+        )
+        message = ""
+        if audio_bytes:
+            recognizer = sr.Recognizer()
+            try:
+                with sr.AudioFile(io.BytesIO(audio_bytes)) as source:
+                    audio_data = recognizer.record(source)
+                message = recognizer.recognize_google(audio_data, language="ar-SA")
+                st.success("تم تحويل الصوت إلى نص.")
+                st.text_area("النص المستخرج من التسجيل", value=message, height=100, disabled=True)
+            except Exception:
+                st.warning("تعذر التعرف على الصوت. يمكنك كتابة الرسالة يدويًا.")
 
-audio_bytes = audio_recorder(
-    text="اضغط هنا للتسجيل الصوتي",
-    recording_color="#00E0C6",
-    neutral_color="#00B8D9",
-    icon_size="2x"
-)
+        uploaded_image = st.file_uploader(
+            "ارفع صورة رسالة أو إعلان أو محادثة لفحصها",
+            type=["png", "jpg", "jpeg"],
+            accept_multiple_files=False
+        )
+        image_for_gemini = None
+        if uploaded_image is not None:
+            try:
+                image_for_gemini = Image.open(io.BytesIO(uploaded_image.getvalue())).convert("RGB")
+                image_for_gemini.thumbnail((2000, 2000))
+                st.image(image_for_gemini, caption="الصورة المرفوعة للفحص", use_container_width=True)
+            except Exception:
+                st.error("تعذرت قراءة الصورة. يرجى تجربة صورة أخرى.")
+                image_for_gemini = None
 
-message = ""
+        message_text = st.text_area(
+            "الرسالة أو الرابط المراد فحصه",
+            value=message,
+            height=180,
+            placeholder="الصق الرسالة أو الرابط هنا للتحقق من سلامته..."
+        )
+        st.caption("يمكنك فحص رسالة أو رابط أو صورة، أو الجمع بينها في فحص واحد.")
 
-with tab1:
-
-    # تحويل الصوت إلى نص
-    if audio_bytes:
-
-        r = sr.Recognizer()
-
-        try:
-            with sr.AudioFile(
-                io.BytesIO(audio_bytes)
-            ) as source:
-
-                audio_data = r.record(source)
-
-            text_from_audio = r.recognize_google(
-                audio_data,
-                language="ar-SA"
-            )
-
-            st.success(
-                "تم تحويل الصوت إلى نص."
-            )
-
-            message = text_from_audio
-
-        except Exception:
-            st.warning(
-                "تعذر التعرف على الصوت. يمكنك كتابة الرسالة يدويًا."
-            )
-
-    # رفع صورة
-    uploaded_image = st.file_uploader(
-        "ارفع صورة رسالة أو إعلان أو محادثة لفحصها",
-        type=["png", "jpg", "jpeg"],
-        accept_multiple_files=False
-    )
-
-    image_for_gemini = None
-
-    if uploaded_image is not None:
-
-        try:
-            image_bytes = uploaded_image.getvalue()
-
-            image_for_gemini = Image.open(
-                io.BytesIO(image_bytes)
-            ).convert("RGB")
-
-            image_for_gemini.thumbnail(
-                (2000, 2000)
-            )
-
-            st.image(
-                image_for_gemini,
-                caption="الصورة المرفوعة للفحص",
-                use_container_width=True
-            )
-
-        except Exception:
-            st.error(
-                "تعذرت قراءة الصورة. يرجى تجربة صورة أخرى."
-            )
-
-            image_for_gemini = None
-
-    # كتابة الرسالة أو الرابط
-    message_text = st.text_area(
-        "الرسالة أو الرابط المراد فحصه",
-        value=message,
-        height=200,
-        placeholder="الصق الرسالة أو الرابط هنا للتحقق من سلامته..."
-    )
-
-    if message_text:
-        message = message_text
-
-    st.caption(
-        "يمكنك فحص رسالة أو رابط أو صورة، أو الجمع بينها في فحص واحد."
-    )
-
-    scan_clicked = st.button(
-        "ابدأ الفحص الشامل",
-        use_container_width=True
-    )
-
-    # ======================================
-    # تنفيذ الفحص
-    # ======================================
-
-    if scan_clicked:
-
-        if not message.strip() and image_for_gemini is None:
-
-            st.warning(
-                "الرجاء إدخال رسالة أو رابط أو رفع صورة."
-            )
-
-        else:
-
-            with st.spinner(
-                "جاري فحص المحتوى محليًا وتحليله بالذكاء الاصطناعي..."
-            ):
-
-                # الفحص المحلي
-                local_score, local_reasons, found_urls = (
-                    local_security_scan(message)
-                )
-
-                # فحص Gemini مع النموذج الاحتياطي
-                ai_result = analyze_with_gemini(
-                    message,
-                    image_for_gemini
-                )
-
-            # لا نعتمد الفحص المحلي وحده
-            if not ai_result["success"]:
-
-                st.error(
-                    "تعذر إكمال تحليل Gemini."
-                )
-
-                st.warning(
-                    ai_result["error"]
-                )
-
-                st.info(
-                    "لم يتم إصدار نتيجة نهائية؛ "
-                    "لأن تحليل الذكاء الاصطناعي لم يكتمل. "
-                    "يمكنك إعادة المحاولة بعد قليل."
-                )
-
+        if st.button("ابدأ الفحص الشامل", use_container_width=True):
+            if not message_text.strip() and image_for_gemini is None:
+                st.warning("الرجاء إدخال رسالة أو رابط أو رفع صورة.")
             else:
+                with st.spinner("جاري فحص المحتوى محليًا وتحليله بالذكاء الاصطناعي..."):
+                    local_score, local_reasons, found_urls = local_security_scan(message_text)
+                    ai_result = analyze_with_gemini(message_text, image_for_gemini)
 
-                # دمج النتائج
-                ai_score = ai_result["risk_score"]
-
-                final_score = max(
-                    ai_score,
-                    local_score
-                )
-
-                final_score = min(
-                    final_score,
-                    100
-                )
-
-                if final_score >= 65:
-                    level = "مرتفع"
-                    color = "#FF5252"
-                    background = "#641B2B"
-                    icon = "🔴"
-
-                elif final_score >= 35:
-                    level = "متوسط"
-                    color = "#FFD54F"
-                    background = "#594316"
-                    icon = "🟡"
-
+                if not ai_result["success"]:
+                    st.error("تعذر إكمال تحليل Gemini.")
+                    st.warning(ai_result["error"])
+                    st.info("لم يتم إصدار نتيجة نهائية لأن تحليل الذكاء الاصطناعي لم يكتمل. يمكنك إعادة المحاولة بعد قليل.")
                 else:
-                    level = "منخفض"
-                    color = "#00E0A0"
-                    background = "#123D35"
-                    icon = "🟢"
+                    ai_score = ai_result["risk_score"]
+                    final_score = min(max(ai_score, local_score), 100)
+                    if final_score >= 65:
+                        level, color, background, icon = "مرتفع", "#FF5252", "#641B2B", "🔴"
+                    elif final_score >= 35:
+                        level, color, background, icon = "متوسط", "#FFD54F", "#594316", "🟡"
+                    else:
+                        level, color, background, icon = "منخفض", "#00E0A0", "#123D35", "🟢"
 
-                # النتيجة الرئيسية
-                st.markdown(
-                    f"""
-                    <div style="
-                        background:{background};
-                        border:2px solid {color};
-                        border-radius:15px;
-                        padding:22px;
-                        text-align:center;
-                    ">
-                        <div style="color:white;font-size:21px;">
-                            نتيجة الفحص الذكي
-                        </div>
+                    result = {
+                        "score": final_score,
+                        "level": level,
+                        "color": color,
+                        "background": background,
+                        "icon": icon,
+                        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+                        "model_used": ai_result.get("model_used", "Gemini"),
+                        "reasons": ai_result.get("reasons", []),
+                        "local_reasons": local_reasons,
+                        "suspicious_items": ai_result.get("suspicious_items", []),
+                        "urls": found_urls,
+                        "recommendation": ai_result.get("recommendation", "تحققي من مصدر المحتوى قبل التفاعل معه.")
+                    }
+                    st.session_state.last_result = result
+                    st.session_state.scan_history.insert(0, result)
+                    st.session_state.animate_result = True
+                    st.session_state.page = "results"
+                    st.rerun()
 
-                        <div style="
-                            color:{color};
-                            font-size:34px;
-                            font-weight:bold;
-                            margin:10px;
-                        ">
-                            {level} {icon}
-                        </div>
 
-                        <div style="color:white;font-size:23px;">
-                            درجة الخطورة: {final_score} / 100
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True
-                )
+# --------------------
+# صفحة النتائج
+# --------------------
+elif st.session_state.page == "results":
+    st.title("نتائج الفحص")
+    render_result(st.session_state.last_result, animate=st.session_state.get("animate_result", False))
+    st.session_state.animate_result = False
+    if st.session_state.last_result and st.session_state.last_result["score"] >= 65:
+        warning_path = Path(__file__).resolve().parent / "warning.mp3"
+        if warning_path.exists():
+            try:
+                audio_base64 = base64.b64encode(warning_path.read_bytes()).decode("utf-8")
+                components.html(f'<audio autoplay><source src="data:audio/mpeg;base64,{audio_base64}" type="audio/mpeg"></audio>', height=0)
+            except Exception:
+                st.caption("تعذر تشغيل ملف التنبيه الصوتي.")
+    if st.button("إجراء فحص جديد", use_container_width=True):
+        st.session_state.page = "analysis"
+        st.rerun()
 
-                st.write("")
 
-                # إظهار النموذج المستخدم
-                st.caption(
-                    f"تم التحليل باستخدام: {ai_result['model_used']}"
-                )
+# --------------------
+# سجل الفحوصات
+# --------------------
+elif st.session_state.page == "history":
+    st.title("سجل الفحوصات")
+    if not st.session_state.scan_history:
+        st.info("لا توجد فحوصات محفوظة في هذه الجلسة حتى الآن.")
+    else:
+        for index, item in enumerate(st.session_state.scan_history):
+            with st.container(border=True):
+                st.markdown(f"**الفحص {len(st.session_state.scan_history) - index}**")
+                st.write(f"التاريخ: {item['timestamp']}")
+                st.write(f"مستوى الخطورة: {item['level']}")
+                st.write(f"درجة الخطورة: {item['score']} / 100")
+                if st.button("عرض هذه النتيجة", key=f"history_result_{index}"):
+                    st.session_state.last_result = item
+                    st.session_state.page = "results"
+                    st.rerun()
 
-                # تحليل الذكاء الاصطناعي
-                st.subheader(
-                    "تحليل الذكاء الاصطناعي"
-                )
-
-                if ai_result["reasons"]:
-
-                    for reason in ai_result["reasons"]:
-                        st.write("• " + str(reason))
-
-                else:
-                    st.write(
-                        "لم يحدد Gemini مؤشرات إضافية واضحة."
-                    )
-
-                # مؤشرات محلية
-                if local_reasons:
-
-                    st.subheader(
-                        "مؤشرات الفحص المحلي"
-                    )
-
-                    for reason in local_reasons:
-                        st.write("• " + str(reason))
-
-                # العناصر المشبوهة
-                if ai_result["suspicious_items"]:
-
-                    st.subheader(
-                        "العناصر التي تستحق الانتباه"
-                    )
-
-                    for item in ai_result["suspicious_items"]:
-                        st.write("⚠️ " + str(item))
-
-                # الروابط المكتشفة
-                if found_urls:
-
-                    st.subheader(
-                        "الروابط المكتشفة"
-                    )
-
-                    for url in found_urls:
-                        st.code(url)
-
-                # التوصية
-                st.subheader(
-                    "توصية أمان"
-                )
-
-                st.info(
-                    ai_result["recommendation"]
-                )
-
-                # الإنذار عند الخطورة المرتفعة
-                if final_score >= 65:
-
-                    st.error(
-                        "🚨 تحذير! توجد مؤشرات قوية على احتمال الاحتيال."
-                    )
-
-                    try:
-
-                        warning_path = (
-                            Path(__file__).resolve().parent
-                            / "warning.mp3"
-                        )
-
-                        if warning_path.exists():
-
-                            audio_base64 = base64.b64encode(
-                                warning_path.read_bytes()
-                            ).decode("utf-8")
-
-                            components.html(
-                                f"""
-                                <audio autoplay>
-                                    <source
-                                        src="data:audio/mpeg;base64,{audio_base64}"
-                                        type="audio/mpeg"
-                                    >
-                                </audio>
-                                """,
-                                height=0
-                            )
-
-                        else:
-                            st.warning(
-                                "ملف الإنذار warning.mp3 غير موجود."
-                            )
-
-                    except Exception as e:
-                        st.warning(
-                            f"تعذر تشغيل الإنذار: {e}"
-                        )
-
-                elif final_score >= 35:
-
-                    st.warning(
-                        "⚠️ توجد مؤشرات تستدعي الحذر والتحقق."
-                    )
-
-                else:
-
-                    st.success(
-                        "لم تظهر مؤشرات قوية على الاحتيال في هذا الفحص."
-                    )
-
-                st.caption(
-                    "تنبيه: نتيجة الفحص تقديرية وليست ضمانًا لسلامة المحتوى. "
-                    "قد لا تُكتشف جميع أساليب الاحتيال."
-                )
-
-                st.write(
-                    "لا تشارك كلمات المرور أو رموز التحقق أو بياناتك البنكية."
-                )
 
