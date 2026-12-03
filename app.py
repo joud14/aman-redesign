@@ -618,7 +618,7 @@ def render_result(result, animate=False):
     background = result["background"]
     icon = result["icon"]
 
-    if animate:
+    if animate and result.get("ai_status", "completed") == "completed":
         if score >= 65:
             show_flash("#FF2020")
         elif score < 35:
@@ -639,12 +639,21 @@ def render_result(result, animate=False):
     if result.get("model_used"):
         st.caption(f"تم التحليل باستخدام: {result['model_used']}")
 
-    st.subheader("تحليل الذكاء الاصطناعي")
-    if result.get("reasons"):
-        for reason in result["reasons"]:
-            st.write("• " + str(reason))
+    if result.get("ai_status") == "unavailable":
+        st.warning(
+            "لم يكتمل تحليل Gemini؛ النتيجة أدناه فحص محلي أولي فقط، "
+            "ولا تعني أن الرسالة آمنة. تحققي من المحتوى يدويًا وأعيدي المحاولة لاحقًا."
+        )
+        if result.get("ai_error"):
+            with st.expander("تفاصيل تعذر اتصال Gemini"):
+                st.code(result["ai_error"])
     else:
-        st.write("لم يحدد Gemini مؤشرات إضافية واضحة.")
+        st.subheader("تحليل الذكاء الاصطناعي")
+        if result.get("reasons"):
+            for reason in result["reasons"]:
+                st.write("• " + str(reason))
+        else:
+            st.write("لم يحدد Gemini مؤشرات إضافية واضحة.")
 
     if result.get("local_reasons"):
         st.subheader("مؤشرات الفحص المحلي")
@@ -869,11 +878,7 @@ elif st.session_state.page == "analysis":
                     local_score, local_reasons, found_urls = local_security_scan(message_text)
                     ai_result = analyze_with_gemini(message_text, image_for_gemini)
 
-                if not ai_result["success"]:
-                    st.error("تعذر إكمال تحليل Gemini.")
-                    st.warning(ai_result["error"])
-                    st.info("لم يتم إصدار نتيجة نهائية لأن تحليل الذكاء الاصطناعي لم يكتمل. يمكنك إعادة المحاولة بعد قليل.")
-                else:
+                if ai_result["success"]:
                     ai_score = ai_result["risk_score"]
                     final_score = min(max(ai_score, local_score), 100)
                     if final_score >= 65:
@@ -891,17 +896,37 @@ elif st.session_state.page == "analysis":
                         "icon": icon,
                         "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
                         "model_used": ai_result.get("model_used", "Gemini"),
+                        "ai_status": "completed",
                         "reasons": ai_result.get("reasons", []),
                         "local_reasons": local_reasons,
                         "suspicious_items": ai_result.get("suspicious_items", []),
                         "urls": found_urls,
                         "recommendation": ai_result.get("recommendation", "تحققي من مصدر المحتوى قبل التفاعل معه.")
                     }
-                    st.session_state.last_result = result
-                    st.session_state.scan_history.insert(0, result)
-                    st.session_state.animate_result = True
-                    st.session_state.page = "results"
-                    st.rerun()
+                else:
+                    # اعرض الفحص المحلي حتى عند تعذر Gemini، مع توضيح أنه غير حاسم.
+                    result = {
+                        "score": local_score,
+                        "level": "غير مكتمل",
+                        "color": "#FFD54F",
+                        "background": "#403719",
+                        "icon": "⚠️",
+                        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+                        "model_used": "الفحص المحلي فقط - Gemini لم يكتمل",
+                        "ai_status": "unavailable",
+                        "ai_error": ai_result.get("error", "تعذر الاتصال بـ Gemini"),
+                        "reasons": [],
+                        "local_reasons": local_reasons,
+                        "suspicious_items": [],
+                        "urls": found_urls,
+                        "recommendation": "هذه نتيجة أولية من الفحص المحلي فقط، وليست تأكيدًا على أن الرسالة آمنة. لا تضغطي الروابط ولا تشاركي بياناتك السرية، وأعيدي الفحص عند عودة Gemini."
+                    }
+
+                st.session_state.last_result = result
+                st.session_state.scan_history.insert(0, result)
+                st.session_state.animate_result = ai_result["success"]
+                st.session_state.page = "results"
+                st.rerun()
 
 
 # --------------------
