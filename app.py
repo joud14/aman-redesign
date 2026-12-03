@@ -477,6 +477,22 @@ p, label, .stMarkdown { line-height: 1.85; }
 [data-testid="stImage"] { display: flex; justify-content: center; margin: .4rem auto 1.1rem auto; }
 [data-testid="stImage"] img { object-fit: contain; max-height: 230px; }
 
+/* شعار أمان: توسيط صريح لا يعتمد على محاذاة عنصر st.image الافتراضية */
+.aman-logo-wrap {
+    width: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    text-align: center !important;
+    margin: 8px auto 22px !important;
+}
+.aman-logo-wrap img {
+    display: block !important;
+    object-fit: contain !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
+
 /* حقول الإدخال */
 .stTextInput input, .stTextArea textarea, [data-baseweb="select"] > div {
     background: rgba(8, 34, 59, .92) !important;
@@ -609,12 +625,26 @@ if "last_result" not in st.session_state:
 
 
 def show_logo(width=145):
-    """عرض شعار أمان في المنتصف بحجم متجاوب للكمبيوتر والجوال."""
+    """عرض شعار أمان داخل حاوية HTML متمركزة فعليًا على الكمبيوتر والجوال."""
     logo_path = Path(__file__).resolve().parent / "logo.png"
     if logo_path.exists():
-        st.image(str(logo_path), width=width)
+        logo_data = base64.b64encode(logo_path.read_bytes()).decode("utf-8")
+        st.markdown(
+            f"""
+            <div class="aman-logo-wrap" dir="rtl">
+                <img src="data:image/png;base64,{logo_data}"
+                     alt="شعار أمان"
+                     style="display:block;width:{int(width)}px;max-width:52vw;height:auto;"
+                />
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
     else:
-        st.markdown("<div style='text-align:center;font-size:64px'>🛡️</div>", unsafe_allow_html=True)
+        st.markdown(
+            "<div class='aman-logo-wrap'><span style='font-size:64px'>🛡️</span></div>",
+            unsafe_allow_html=True,
+        )
 
 
 def show_flash(color):
