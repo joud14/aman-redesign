@@ -1,6 +1,6 @@
 import streamlit as st
 import streamlit.components.v1 as components
-import sqlite3, hashlib, secrets, hmac, json, re, os, io, subprocess, shutil, tempfile
+import sqlite3, hashlib, secrets, hmac, json, re, os, io, subprocess, shutil, tempfile, base64
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse
@@ -72,40 +72,39 @@ if "aman_theme" not in st.session_state:
 _theme = THEMES.get(st.session_state.aman_theme, THEMES["المحيط الداكن"])
 _font_size = int(st.session_state.get("aman_font_size", 16))
 _senior_mode = bool(st.session_state.get("aman_senior_mode", False))
+_logo_file = Path(__file__).resolve().parent / "logo.png"
+_logo_data_uri = ""
+if _logo_file.is_file():
+    try:
+        _logo_data_uri = "data:image/png;base64," + base64.b64encode(_logo_file.read_bytes()).decode("ascii")
+    except Exception:
+        _logo_data_uri = ""
+_watermark_css = (f"background-image:linear-gradient(135deg,rgba(3,29,61,.78),rgba(0,119,183,.68)),url('{_logo_data_uri}');" if _logo_data_uri else "background-image:linear-gradient(135deg,#062b55,#0784bd);")
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
 html, body, [class*="css"] {{font-family:'Cairo',sans-serif;}}
 .stApp {{background:{_theme['background']}; color:{_theme['text']};}}
 section[data-testid="stSidebar"] {{background:{_theme['sidebar']};border-left:1px solid {_theme['border']};}}
-.aman-hero {{background:linear-gradient(135deg,rgba(4,35,65,.92),rgba(0,125,185,.78));border:1px solid rgba(170,225,255,.55);border-radius:24px;padding:28px 30px;margin:12px 0 20px;text-align:center;box-shadow:0 12px 34px rgba(0,0,0,.18);}}
+.aman-hero {{background:linear-gradient(135deg,rgba(3,42,78,.72),rgba(0,125,190,.62));border:1px solid rgba(190,235,255,.42);border-radius:22px;padding:22px 30px;margin:0 auto 18px;text-align:center;max-width:1100px;}}
 .aman-title {{font-size:2.1rem;font-weight:800;color:#ffffff;margin:0;}}
-.aman-sub {{color:#f0f8ff;font-size:1rem;margin-top:10px;line-height:1.9;}}
-.aman-card {{background:rgba(20,130,185,.22);border:1px solid rgba(210,240,255,.65);border-radius:18px;padding:18px;margin:8px 0;color:#ffffff;text-align:center;}}
-.aman-card h3,.aman-card p {{color:#ffffff !important;}}
-.aman-logo-wrap {{display:flex;justify-content:center;align-items:center;margin:8px auto 14px;}}
-.aman-logo-wrap img {{max-width:190px;max-height:190px;object-fit:contain;filter:drop-shadow(0 8px 18px rgba(0,0,0,.25));}}
-.aman-feature {{min-height:112px;background:rgba(35,155,205,.28);border:1px solid rgba(220,245,255,.72);border-radius:20px;padding:18px 10px;text-align:center;color:#fff;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.12);}}
-.aman-feature-icon {{font-size:1.8rem;display:block;margin-bottom:8px;}}
-.small-muted {{color:{_theme['muted']};font-size:.9rem;}}
-/* Keep typed text readable on light browser defaults and across all themes. */
-.stTextInput input, .stTextArea textarea, div[data-baseweb="input"] input,
-div[data-baseweb="textarea"] textarea, input, textarea {{
-    background-color:#f7fbff !important;
-    color:#172b3a !important;
-    -webkit-text-fill-color:#172b3a !important;
-    caret-color:#087fbd !important;
-    border:1px solid #8eb8d0 !important;
-}}
-.stTextInput input::placeholder, .stTextArea textarea::placeholder,
-input::placeholder, textarea::placeholder {{color:#60798a !important;-webkit-text-fill-color:#60798a !important;opacity:1 !important;}}
-div[data-baseweb="select"] * {{color:#172b3a;}}
-.stFileUploader, .stFileUploader label {{color:{_theme['text']} !important;}}
+.aman-sub {{color:#effaff;font-size:1rem;margin-top:8px;}}
+.aman-card {{background:rgba(12,91,139,.38);border:1px solid rgba(190,235,255,.5);border-radius:18px;padding:18px;margin:8px 0;text-align:center;}}
+.small-muted {{color:#e7f7ff;font-size:.9rem;}}
 div.stButton > button {{border-radius:12px;font-weight:700;min-height:{"58px" if _senior_mode else "42px"};font-size:{"1.15rem" if _senior_mode else "1rem"};}}
-.stMarkdown, .stText, p, label, input, textarea {{font-size:{_font_size + (4 if _senior_mode else 0)}px !important;}}
+.stMarkdown, .stText, p, label {{font-size:{_font_size + (4 if _senior_mode else 0)}px !important;}}
+/* Clear input text: dark text on a light field, regardless of app theme. */
+.stTextInput input, .stTextArea textarea, input, textarea {{background:#ffffff !important;color:#172b3a !important;-webkit-text-fill-color:#172b3a !important;caret-color:#087fbd !important;}}
+.stTextArea textarea::placeholder, .stTextInput input::placeholder, input::placeholder, textarea::placeholder {{color:#667b89 !important;-webkit-text-fill-color:#667b89 !important;opacity:1 !important;}}
+[data-testid="stFileUploader"] {{color:#f4faff !important;}}
 { """.aman-card {border-width:2px !important; border-color:#ffffff !important;} div.stButton > button, button, [data-testid="stBaseButton-secondary"] {border:2px solid currentColor !important; font-weight:800 !important;} input, textarea, [data-baseweb="select"] {border:2px solid currentColor !important;}""" if _senior_mode else "" }
 div[data-testid="stMetric"] {{background:{_theme['surface']};padding:14px;border:1px solid {_theme['border']};border-radius:14px;}}
 [data-testid="stAppViewContainer"] {{color:{_theme['text']};}}
+/* Large translucent logo watermark, like the approved home-screen design. */
+[data-testid="stAppViewContainer"]:before {{content:"";position:fixed;right:4%;top:17%;width:min(42vw,520px);height:min(65vh,560px);background-image:url('{_logo_data_uri}');background-repeat:no-repeat;background-position:center;background-size:contain;opacity:.13;pointer-events:none;z-index:0;}}
+[data-testid="stAppViewContainer"] > .main {{position:relative;z-index:1;}}
+.aman-welcome-logo {{display:flex;justify-content:center;align-items:center;margin:10px auto 18px;}}
+.aman-welcome-logo img {{width:150px;max-width:35vw;height:auto;filter:drop-shadow(0 5px 14px rgba(0,0,0,.25));}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -184,12 +183,6 @@ _TRANSLATIONS = {
 "أمان": {"en":"AMAN","ur":"امان","hi":"अमान","bn":"আমান","tl":"AMAN","id":"AMAN","fr":"AMAN","tr":"AMAN","zh-CN":"AMAN","ja":"AMAN","ko":"AMAN"},
 "AMAN | مساعد الوعي بالأمن الرقمي": {"en":"AMAN | Digital Security Awareness Assistant","ur":"امان | ڈیجیٹل سیکیورٹی آگاہی معاون","hi":"अमान | डिजिटल सुरक्षा जागरूकता सहायक","bn":"আমান | ডিজিটাল নিরাপত্তা সচেতনতা সহায়ক","tl":"AMAN | Katulong sa kamalayan sa digital na seguridad","id":"AMAN | Asisten kesadaran keamanan digital","fr":"AMAN | Assistant de sensibilisation à la sécurité numérique","tr":"AMAN | Dijital güvenlik farkındalık asistanı","zh-CN":"AMAN | 数字安全意识助手","ja":"AMAN | デジタルセキュリティ啓発アシスタント","ko":"AMAN | 디지털 보안 인식 도우미"},
 "حلّل الرسائل والروابط والملفات المشبوهة قبل التفاعل معها.": {"en":"Analyze suspicious messages, links, and files before interacting with them.","ur":"مشکوک پیغامات، لنکس اور فائلوں سے تعامل سے پہلے ان کا تجزیہ کریں۔","hi":"संदिग्ध संदेशों, लिंक और फ़ाइलों से संपर्क करने से पहले उनका विश्लेषण करें।","bn":"সন্দেহজনক বার্তা, লিংক ও ফাইল ব্যবহার করার আগে বিশ্লেষণ করুন।","tl":"Suriin ang mga kahina-hinalang mensahe, link, at file bago makipag-ugnayan sa mga ito.","id":"Analisis pesan, tautan, dan file mencurigakan sebelum berinteraksi dengannya.","fr":"Analysez les messages, liens et fichiers suspects avant toute interaction.","tr":"Şüpheli mesajları, bağlantıları ve dosyaları etkileşime geçmeden önce analiz edin.","zh-CN":"在与可疑消息、链接和文件互动之前，请先进行分析。","ja":"不審なメッセージ、リンク、ファイルを操作する前に分析してください。","ko":"의심스러운 메시지, 링크 및 파일과 상호작용하기 전에 분석하세요."},
-"مساعدك الذكي لكشف وتحليل محاولات الاحتيال الإلكتروني": {"en":"Your smart assistant for detecting and analyzing online fraud attempts","ur":"آن لائن دھوکہ دہی کی کوششوں کا پتہ لگانے اور تجزیہ کرنے کے لیے آپ کا ذہین معاون","hi":"ऑनलाइन धोखाधड़ी के प्रयासों का पता लगाने और उनका विश्लेषण करने के लिए आपका स्मार्ट सहायक","bn":"অনলাইন জালিয়াতির প্রচেষ্টা শনাক্ত ও বিশ্লেষণের জন্য আপনার স্মার্ট সহকারী","tl":"Ang iyong matalinong katulong sa pagtukoy at pagsusuri ng online fraud","id":"Asisten pintar Anda untuk mendeteksi dan menganalisis upaya penipuan online","fr":"Votre assistant intelligent pour détecter et analyser les tentatives de fraude en ligne","tr":"Çevrimiçi dolandırıcılık girişimlerini tespit edip analiz etmenize yardımcı olan akıllı asistanınız","zh-CN":"帮助您检测和分析网络诈骗企图的智能助手","ja":"オンライン詐欺の試みを検出・分析するスマートアシスタント","ko":"온라인 사기 시도를 탐지하고 분석하는 스마트 도우미"},
-"افحصي الرسائل والروابط والصور والتسجيلات الصوتية، وتعرّفي على مؤشرات الخطر قبل التفاعل مع المحتوى.": {"en":"Check messages, links, images, and audio recordings, and learn the warning signs before interacting with content.","ur":"پیغامات، لنکس، تصاویر اور آڈیو ریکارڈنگز چیک کریں اور مواد سے تعامل سے پہلے خطرے کی علامات جانیں۔","hi":"संदेशों, लिंक, छवियों और ऑडियो रिकॉर्डिंग की जाँच करें और सामग्री से जुड़ने से पहले जोखिम के संकेत जानें।","bn":"বার্তা, লিংক, ছবি ও অডিও রেকর্ডিং পরীক্ষা করুন এবং বিষয়বস্তুর সঙ্গে যুক্ত হওয়ার আগে ঝুঁকির লক্ষণ জানুন।","tl":"Suriin ang mga mensahe, link, larawan, at audio recording at alamin ang mga palatandaan ng panganib bago makipag-ugnayan sa content.","id":"Periksa pesan, tautan, gambar, dan rekaman audio, serta kenali tanda bahaya sebelum berinteraksi dengan konten.","fr":"Vérifiez les messages, liens, images et enregistrements audio, et repérez les signes de risque avant toute interaction.","tr":"İçerikle etkileşime geçmeden önce mesajları, bağlantıları, görselleri ve ses kayıtlarını kontrol edin ve risk işaretlerini öğrenin.","zh-CN":"检查消息、链接、图片和音频，并在互动前了解风险迹象。","ja":"メッセージ、リンク、画像、音声を確認し、コンテンツに接する前に危険の兆候を把握しましょう。","ko":"메시지, 링크, 이미지 및 오디오 녹음을 확인하고 콘텐츠와 상호작용하기 전에 위험 신호를 알아보세요。"},
-"فحص صوتي": {"en":"Audio scan","ur":"آڈیو اسکین","hi":"ऑडियो जाँच","bn":"অডিও স্ক্যান","tl":"Audio scan","id":"Pemindaian audio","fr":"Analyse audio","tr":"Ses taraması","zh-CN":"音频扫描","ja":"音声検査","ko":"오디오 검사"},
-"فحص الصور": {"en":"Image scan","ur":"تصویر اسکین","hi":"छवि जाँच","bn":"ছবি স্ক্যান","tl":"Image scan","id":"Pemindaian gambar","fr":"Analyse d’image","tr":"Görsel taraması","zh-CN":"图像扫描","ja":"画像検査","ko":"이미지 검사"},
-"فحص الروابط": {"en":"Link scan","ur":"لنک اسکین","hi":"लिंक जाँच","bn":"লিংক স্ক্যান","tl":"Link scan","id":"Pemindaian tautan","fr":"Analyse de lien","tr":"Bağlantı taraması","zh-CN":"链接扫描","ja":"リンク検査","ko":"링크 검사"},
-"فحص النصوص": {"en":"Text scan","ur":"متن اسکین","hi":"पाठ जाँच","bn":"টেক্সট স্ক্যান","tl":"Text scan","id":"Pemindaian teks","fr":"Analyse de texte","tr":"Metin taraması","zh-CN":"文本扫描","ja":"テキスト検査","ko":"텍스트 검사"},
 "مرحباً بك في أمان": {"en":"Welcome to AMAN","ur":"امان میں خوش آمدید","hi":"अमान में आपका स्वागत है","bn":"আমানে স্বাগতম","tl":"Maligayang pagdating sa AMAN","id":"Selamat datang di AMAN","fr":"Bienvenue sur AMAN","tr":"AMAN'a hoş geldiniz","zh-CN":"欢迎使用 AMAN","ja":"AMANへようこそ","ko":"AMAN에 오신 것을 환영합니다"},
 "فحص متعدد الطبقات للرسائل والروابط والصور والملفات، مع توضيح الأدلة وحدود كل فحص.": {"en":"Multi-layer scanning of messages, links, images, and files, with explanations of evidence and scan limitations.","ur":"پیغامات، لنکس، تصاویر اور فائلوں کی متعدد سطحوں پر جانچ، شواہد اور ہر جانچ کی حدود کی وضاحت کے ساتھ۔","hi":"संदेशों, लिंक, छवियों और फ़ाइलों की बहु-स्तरीय जाँच, जिसमें साक्ष्य और प्रत्येक जाँच की सीमाएँ बताई जाती हैं।","bn":"বার্তা, লিংক, ছবি ও ফাইলের বহুস্তরীয় পরীক্ষা, প্রমাণ ও প্রতিটি পরীক্ষার সীমাবদ্ধতার ব্যাখ্যাসহ।","tl":"Maramihang antas ng pagsusuri sa mga mensahe, link, larawan, at file, kasama ang paliwanag sa ebidensya at limitasyon ng bawat scan.","id":"Pemindaian berlapis untuk pesan, tautan, gambar, dan file, disertai penjelasan bukti serta batas setiap pemindaian.","fr":"Analyse multicouche des messages, liens, images et fichiers, avec explication des indices et des limites de chaque analyse.","tr":"Mesajların, bağlantıların, görsellerin ve dosyaların; kanıtlar ve her taramanın sınırları açıklanarak çok katmanlı incelenmesi.","zh-CN":"对消息、链接、图像和文件进行多层扫描，并说明证据及每项扫描的局限。","ja":"メッセージ、リンク、画像、ファイルを多層的に検査し、根拠と各検査の限界を説明します。","ko":"메시지, 링크, 이미지 및 파일을 다층적으로 검사하고 근거와 각 검사의 한계를 설명합니다."},
 "الصق الرسالة كما وصلتك. احذف أي كلمات مرور أو رموز تحقق حقيقية قبل الفحص.": {"en":"Paste the message as received. Remove any real passwords or verification codes before scanning.","ur":"پیغام جیسے موصول ہوا ویسے ہی پیسٹ کریں۔ جانچ سے پہلے اصل پاس ورڈ یا تصدیقی کوڈ حذف کر دیں۔","hi":"संदेश को जैसा प्राप्त हुआ है वैसा ही पेस्ट करें। जाँच से पहले वास्तविक पासवर्ड या सत्यापन कोड हटा दें।","bn":"বার্তাটি যেভাবে পেয়েছেন সেভাবেই পেস্ট করুন। পরীক্ষার আগে আসল পাসওয়ার্ড বা যাচাইকরণ কোড মুছে দিন।","tl":"I-paste ang mensahe kung paano ito natanggap. Alisin muna ang totoong password o verification code bago mag-scan.","id":"Tempel pesan sebagaimana diterima. Hapus kata sandi atau kode verifikasi asli sebelum pemindaian.","fr":"Collez le message tel que reçu. Supprimez tout vrai mot de passe ou code de vérification avant l’analyse.","tr":"Mesajı aldığınız şekliyle yapıştırın. Taramadan önce gerçek parolaları veya doğrulama kodlarını kaldırın.","zh-CN":"请粘贴收到的原始消息。扫描前请删除真实密码或验证码。","ja":"受信したままのメッセージを貼り付けてください。検査前に実際のパスワードや確認コードを削除してください。","ko":"받은 그대로 메시지를 붙여넣으세요. 검사 전에 실제 비밀번호나 인증 코드를 삭제하세요."},
@@ -279,6 +272,7 @@ for _name in ("markdown", "title", "header", "subheader", "caption", "text", "in
     _wrap_ui_function(
         _name,
         positional_indexes=(0,),
+        # Keep radio option values stable for the page-routing comparisons below.
         list_indexes=(0,) if _name == "tabs" else (),
     )
 for _name in ("text_input", "text_area", "file_uploader"):
@@ -744,7 +738,7 @@ with st.sidebar:
         if st.button("تسجيل الخروج", use_container_width=True):
             st.session_state.user = None
             st.rerun()
-    page = st.radio("القائمة", ["الرئيسية", "الفحص الشامل", "سجل الفحوصات", "نصائح الحماية", "الإعدادات", "عن أمان"], format_func=tr, key="aman_page_navigation")
+    page = st.radio("القائمة", ["الرئيسية", "الفحص الشامل", "سجل الفحوصات", "نصائح الحماية", "الإعدادات", "عن أمان"], format_func=tr)
 
 if not st.session_state.user:
     st.markdown(
@@ -807,39 +801,15 @@ if not st.session_state.user:
 
     st.stop()
 if page == "الرئيسية":
-    # واجهة الترحيب الأصلية: شعار في المنتصف، عنوان، وصف، وأربع بطاقات للفحص.
-    logo_file = Path(__file__).resolve().parent / "logo.png"
-    if logo_file.is_file():
-        _logo_cols = st.columns([1, 2, 1])
-        with _logo_cols[1]:
-            st.image(str(logo_file), width=185)
+    if _logo_file.is_file():
+        _left, _center, _right = st.columns([1, 2, 1])
+        with _center:
+            st.image(str(_logo_file), width=155)
     else:
-        st.markdown("<div style='text-align:center;font-size:4rem;margin:8px 0'>🛡️</div>", unsafe_allow_html=True)
-
-    st.markdown(
-        f'<div class="aman-hero"><p class="aman-title">{tr("مرحباً بك في أمان")}</p>'
-        f'<p class="aman-sub">{tr("مساعدك الذكي لكشف وتحليل محاولات الاحتيال الإلكتروني")}</p>'
-        f'<p class="aman-sub">{tr("افحصي الرسائل والروابط والصور والتسجيلات الصوتية، وتعرّفي على مؤشرات الخطر قبل التفاعل مع المحتوى.")}</p></div>',
-        unsafe_allow_html=True
-    )
-    _feature_labels = [
-        ("🎙️", "فحص صوتي"),
-        ("🖼️", "فحص الصور"),
-        ("🔗", "فحص الروابط"),
-        ("✉️", "فحص النصوص"),
-    ]
-    _feature_cols = st.columns(4)
-    for _col, (_icon, _label) in zip(_feature_cols, _feature_labels):
-        _col.markdown(
-            f'<div class="aman-feature"><span class="aman-feature-icon">{_icon}</span>{tr(_label)}</div>',
-            unsafe_allow_html=True
-        )
-    st.markdown(
-        f'<div class="aman-card"><h3>{tr("الفحص الشامل في مكان واحد")}</h3>'
-        f'<p>{tr("اكتب رسالة أو رابطاً، وأرفق صورة أو ملفاً اختيارياً، ثم اضغط زر الفحص.")}</p></div>',
-        unsafe_allow_html=True
-    )
-    st.warning(tr("أمان أداة مساعدة ولا تضمن اكتشاف جميع التهديدات. النتيجة المنخفضة أو عدم العثور على تهديد لا يثبتان السلامة."))
+        st.warning("ملف الشعار logo.png غير موجود بجانب app.py؛ أضيفيه إلى مستودع GitHub ليظهر في الوسط والعلامة المائية.")
+    st.markdown(f'<div class="aman-hero"><p class="aman-title">{tr("مرحباً بك في أمان")}</p><p class="aman-sub">{tr("فحص متعدد الطبقات للرسائل والروابط والصور والملفات، مع توضيح الأدلة وحدود كل فحص.")}</p></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="aman-card"><h3>{tr("الفحص الشامل في مكان واحد")}</h3><p class="small-muted">{tr("اكتب رسالة أو رابطاً، وأرفق صورة أو ملفاً اختيارياً، ثم اضغط زر الفحص. لا توجد خانات فحص منفصلة.")}</p></div>', unsafe_allow_html=True)
+    st.warning("أمان أداة مساعدة ولا تضمن اكتشاف جميع التهديدات. النتيجة المنخفضة أو عدم العثور على تهديد لا يثبتان السلامة.")
     history = get_history(st.session_state.user)
     a, b, c = st.columns(3)
     a.metric(tr("إجمالي الفحوصات المحفوظة"), len(history))
